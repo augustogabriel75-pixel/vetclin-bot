@@ -1,0 +1,72 @@
+# VetMonitor Export
+
+Programa para Windows que **recebe** os dados do monitor multiparamétrico pela rede e
+**exporta** para Excel, PDF e CSV. Ele substitui o programa chinês "Animal Data Trend
+System" (PDTS) e não precisa do dongle USB.
+
+## Como instalar
+
+1. No GitHub, abra **Releases → VetMonitor Export (versão mais recente)**.
+2. Baixe `VetMonitorExport.exe` e dê dois cliques para abrir. Não precisa instalar nada.
+   - Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+
+## Como usar
+
+### 1. Receber do monitor
+1. Ligue o PC e o monitor na **mesma rede** (cabo ou Wi-Fi).
+2. **Feche o programa chinês**, se ele estiver aberto, porque os dois usam as mesmas portas.
+3. Na aba **"1. Receber do monitor"**, clique em **Iniciar recebimento**.
+   Na primeira vez, o Windows pede permissão do Firewall: clique em **Permitir acesso**
+   e marque as redes privadas e públicas.
+4. No monitor, faça a exportação ou o envio dos dados para o PC, do mesmo jeito que era
+   feito com o programa chinês.
+5. Os arquivos ficam salvos em `Documentos\PDTS\data`, a mesma pasta do programa original.
+   Os PDFs enviados pelo monitor ficam em `Documentos\PDTS\report`.
+
+### 2. Abrir e exportar
+1. Na aba **"2. Abrir e exportar"**, clique no exame na lista. Arquivos de outra pasta
+   podem ser abertos em **"Abrir outro arquivo..."**.
+2. Escolha o **intervalo das tendências**: 1 segundo, 1 minuto, 5 minutos e assim por diante.
+3. Clique em:
+   - **Exportar Excel**: planilha com as abas Paciente, Tendências (FC, SpO2, FR,
+     temperatura, ST, pressão invasiva…), PNI e Eventos.
+   - **Exportar PDF**: relatório com os dados do paciente, um resumo (mínimo, média e
+     máximo), os gráficos de tendência e uma tira de 10 s do ECG.
+   - **Exportar CSV**: tendências, PNI e **todas as ondas** (ECG a 250 amostras/s,
+     respiração, pletismografia…) amostra por amostra.
+   - **Diagnóstico**: gera um arquivo técnico. Se algum valor sair estranho, envie esse
+     arquivo junto com o arquivo do exame para ajuste.
+
+## Observações
+
+- O formato do arquivo foi reconstruído analisando o programa original. Ainda **não foi
+  conferido com um exame real**, então confira os primeiros exportes com o que aparece na
+  tela do monitor.
+- Os valores das ondas (ECG etc.) saem **brutos** (0 a 255), sem conversão para mV.
+- Para EtCO2/FiCO2 e os parâmetros de gases, a unidade não foi confirmada.
+
+## Para desenvolvedores
+
+```bash
+cd monitor-export
+pip install -r requirements.txt pytest
+python -m pytest tests                    # testes
+python -m vetmonitor                      # abre a janela
+python -m vetmonitor receber              # recebe pela linha de comando
+python -m vetmonitor exportar ARQ --excel saida.xlsx --pdf saida.pdf --csv pasta
+python -m vetmonitor diagnostico ARQ
+```
+
+O `.exe` é gerado automaticamente pelo GitHub Actions
+(`.github/workflows/monitor-export.yml`) a cada alteração nesta pasta.
+
+### Resumo do formato
+
+| Parte | Conteúdo |
+|---|---|
+| 0x000–0x147 | Paciente: leito, nome (UTF-16), sexo, prontuário, nascimento, altura, peso, veterinário, tipo sanguíneo, admissão, tipo, setor |
+| blocos | N registros de 1 s + rodapé de 40 bytes (versão, bytes de dados, nº de registros, máscara de ondas, máscara de parâmetros, horário Unix final) |
+| registro | tendências (int32 evento + 26 × int16), PNI (18 × int32), ondas de 1 byte por amostra |
+
+Rede: anúncio UDP na porta 5002 a cada 1 s; o monitor envia por TCP para a porta 5004
+(dados) ou 5003 (PDF) no formato `int32 total, int32 tam_nome, QString nome, bytes`.
