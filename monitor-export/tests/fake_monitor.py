@@ -45,9 +45,35 @@ def hr_at(t):
     return 80 + (t % 20)
 
 
+def synthetic_ecg(hr=200.0, seconds=70, fs=250, units_per_mv=32, seed=1):
+    """Sinais D1 e D2 (bytes, base 128) com P-QRS-T e variação da FC."""
+    import random
+
+    rnd = random.Random(seed)
+    n = seconds * fs
+    d2 = [0.0] * n
+    t, beats = 0.3, []
+    while t < seconds:
+        beats.append(t)
+        t += 60.0 / (hr + 25 * math.sin(t / 6) + rnd.uniform(-8, 8))
+    def g(x, mu, sd, a):
+        return a * math.exp(-((x - mu) ** 2) / (2 * sd * sd))
+    for b in beats:
+        for i in range(max(0, int((b - 0.12) * fs)), min(n, int((b + 0.2) * fs))):
+            x = i / fs - b
+            d2[i] += g(x, -0.05, 0.010, 0.18) + g(x, -0.012, 0.004, -0.05) + g(x, 0, 0.0065, 0.9) \
+                + g(x, 0.014, 0.005, -0.12) + g(x, 0.1, 0.022, 0.15)
+    d1 = [v * 0.45 + 0.03 * math.sin(2 * math.pi * 0.3 * i / fs) for i, v in enumerate(d2)]
+    to_b = lambda xs: bytes(max(0, min(255, int(round(128 + v * units_per_mv)))) for v in xs)
+    return to_b(d1), to_b(d2), beats
+
+
 def build_segment(end_time: int, count: int, wave_mask=WAVE_MASK, param_mask=PARAM_MASK,
-                  nibp_at=None, forward=False, multi=0) -> bytes:
-    """Bloco de registros + rodapé. Por padrão grava em ordem inversa (como o original lê)."""
+                  nibp_at=None, forward=False, multi=0, ecg=None) -> bytes:
+    """Bloco de registros + rodapé. Por padrão grava em ordem inversa (como o original lê).
+
+    ecg: dict {"ECG1": bytes, ...} com count*250 amostras para substituir a onda de teste.
+    """
     present = [p for p in PARAMS if param_mask & p.mask_bit]
     records = []
     nibp_at = nibp_at or {}
@@ -84,6 +110,9 @@ def build_segment(end_time: int, count: int, wave_mask=WAVE_MASK, param_mask=PAR
         if wave_mask & 0x8:
             rec += b"\x00" * (multi * MULTI_BLOCK_SIZE)
         for w in WAVES:
+            if ecg and w.key in ecg and wave_mask & w.mask_bit:
+                rec += ecg[w.key][k * w.rate : (k + 1) * w.rate]
+                continue
             if wave_mask & w.mask_bit:
                 size = w.rate or 10
                 rec += bytes(int(128 + 100 * math.sin(2 * math.pi * (t * size + i) / size)) & 0xFF for i in range(size))

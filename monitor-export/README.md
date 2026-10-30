@@ -34,6 +34,11 @@ System" (PDTS) e não precisa do dongle USB.
      máximo), os gráficos de tendência e uma tira de 10 s do ECG.
    - **Exportar CSV**: tendências, PNI e **todas as ondas** (ECG a 250 amostras/s,
      respiração, pletismografia…) amostra por amostra.
+   - **♥ Laudo de ECG (PDF)**: traçado em papel milimetrado (25 ou 50 mm/s, 5/10/20 mm/mV,
+     com pulso de calibração), FC mínima/média/máxima, intervalo R-R, SDNN, RMSSD, gráfico de
+     FC batimento a batimento, plot de Lorenz e histograma. Dá para preencher espécie, raça,
+     tutor, solicitante, comentários e conclusões. Se os canais ECG 1 e ECG 2 forem D1 e D2,
+     o programa calcula as 6 derivações (D1, D2, D3, aVR, aVL, aVF).
    - **Diagnóstico**: gera um arquivo técnico. Se algum valor sair estranho, envie esse
      arquivo junto com o arquivo do exame para ajuste.
 
@@ -42,7 +47,12 @@ System" (PDTS) e não precisa do dongle USB.
 - O formato do arquivo foi reconstruído analisando o programa original. Ainda **não foi
   conferido com um exame real**, então confira os primeiros exportes com o que aparece na
   tela do monitor.
-- Os valores das ondas (ECG etc.) saem **brutos** (0 a 255), sem conversão para mV.
+- O arquivo do monitor não diz quantas unidades valem 1 mV. O laudo de ECG usa 32 unidades = 1 mV
+  como padrão. Para calibrar: no monitor, ligue o sinal de calibração de 1 mV (CAL) por alguns
+  segundos durante a gravação; no laudo, escolha esse trecho e clique em
+  **"Medir no sinal de calibração"**. O valor fica salvo para os próximos laudos.
+- Medidas de onda P, QRS, QT e eixo não são calculadas automaticamente. Escreva-as nos comentários.
+- Nos CSV, os valores das ondas saem **brutos** (0 a 255).
 - Para EtCO2/FiCO2 e os parâmetros de gases, a unidade não foi confirmada.
 
 ## Para desenvolvedores

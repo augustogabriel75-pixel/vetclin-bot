@@ -152,9 +152,22 @@ class App(tk.Tk):
         btns.pack(fill="x")
         ttk.Button(btns, text="Exportar Excel", command=self.do_xlsx).pack(side="left")
         ttk.Button(btns, text="Exportar PDF", command=self.do_pdf).pack(side="left", padx=6)
-        ttk.Button(btns, text="Exportar CSV (inclui ECG)", command=self.do_csv).pack(side="left")
+        ttk.Button(btns, text="Exportar CSV", command=self.do_csv).pack(side="left")
         ttk.Button(btns, text="Diagnóstico", command=self.do_diag).pack(side="right")
+
+        ecg = ttk.Frame(right)
+        ecg.pack(fill="x", pady=(8, 0))
+        ttk.Button(ecg, text="♥  Laudo de ECG (PDF)...", command=self.do_ecg).pack(side="left")
+        ttk.Label(ecg, text="Traçado em papel milimetrado, FC e variabilidade", foreground="#555").pack(side="left", padx=8)
         return f
+
+    def do_ecg(self):
+        tf = self._need_file()
+        if not tf:
+            return
+        from .ecg_dialog import EcgDialog
+
+        EcgDialog(self, tf, on_export=lambda fn, path: self._run("gerar o laudo de ECG", fn, path))
 
     def refresh_files(self):
         folder = data_dir()
