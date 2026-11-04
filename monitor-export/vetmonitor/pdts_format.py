@@ -61,43 +61,40 @@ def _p(i, key, label, unit, scale, invalid, bit):
     return ParamInfo(i, key, label, unit, scale, invalid, bit)
 
 
-# 31 itens: os 26 primeiros são gravados em cada registro; 26..30 só
-# existem para calcular a posição compacta dos valores.
+# Posição fixa de cada valor dentro dos 26 gravados em cada registro.
+# Conferido com um exame real (04/11/2026): a posição 4 é o ST3 (-10000 =
+# sem dado), e por isso FR, temperaturas, SpO2 e pulso vêm uma casa depois
+# do que a tabela do programa original sugeria.
 PARAMS: List[ParamInfo] = [
     _p(0, "HR", "FC (HR)", "bpm", 1, -100, 0x1),
     _p(1, "PVCs", "ESV (PVCs)", "/min", 1, -100, 0x2),
     _p(2, "ST1", "ST1", "mV", 0.01, -10000, 0x4),
     _p(3, "ST2", "ST2", "mV", 0.01, -10000, 0x8),
-    _p(4, "RR", "FR (RR)", "rpm", 1, -100, 0x10),
-    _p(5, "Temp1", "Temp1", "°C", 0.1, -100, 0x20),
-    _p(6, "Temp2", "Temp2", "°C", 0.1, -100, 0x40),
-    _p(7, "SpO2", "SpO2", "%", 1, -100, 0x80),
-    _p(8, "PR", "Pulso (PR)", "bpm", 1, -100, 0x100),
-    _p(9, "IBP1_SYS", "PI1 Sist", "mmHg", 1, -100, 0x200),
-    _p(10, "IBP1_DIA", "PI1 Diast", "mmHg", 1, -100, 0x200),
-    _p(11, "IBP1_MEAN", "PI1 Média", "mmHg", 1, -100, 0x200),
-    _p(12, "IBP2_SYS", "PI2 Sist", "mmHg", 1, -100, 0x400),
-    _p(13, "IBP2_DIA", "PI2 Diast", "mmHg", 1, -100, 0x400),
-    _p(14, "IBP2_MEAN", "PI2 Média", "mmHg", 1, -100, 0x400),
-    _p(15, "EtCO2", "EtCO2", "", 1, -100, 0x1000),
-    _p(16, "FiCO2", "FiCO2 (InsCO2)", "", 1, -100, 0x1000),
-    _p(17, "AwRR", "AwRR", "rpm", 1, -100, 0x2000),
-    _p(18, "BS", "BS", "", 1, -100, 0x4000),
-    _p(19, "CSI", "CSI", "", 1, -100, 0x8000),
-    _p(20, "EMG", "EMG", "", 1, -100, 0x10000),
-    _p(21, "SQI", "SQI", "", 1, -100, 0x20000),
-    _p(22, "UC", "UC", "", 1, -100, 0x40000),
-    _p(23, "O2", "O2", "", 1, -100, 0x80000),
-    _p(24, "N2O", "N2O", "", 1, -100, 0x100000),
-    _p(25, "Gas", "Gás (AA)", "", 1, -100, 0x200000),
-    _p(26, "NIBP_SYS", "PNI Sist", "mmHg", 1, -100, 0x400000),
-    _p(27, "NIBP_MEAN", "PNI Média", "mmHg", 1, -100, 0x400000),
-    _p(28, "NIBP_DIA", "PNI Diast", "mmHg", 1, -100, 0x400000),
-    _p(29, "NIBP_PR", "PNI Pulso", "bpm", 1, -100, 0x4000000),
-    _p(30, "ST3", "ST3", "mV", 0.01, -100, 0x800000),
+    _p(4, "ST3", "ST3", "mV", 0.01, -10000, 0x8),
+    _p(5, "RR", "FR (RR)", "rpm", 1, -100, 0x10),
+    _p(6, "Temp1", "Temp1", "°C", 0.1, -100, 0x20),
+    _p(7, "Temp2", "Temp2", "°C", 0.1, -100, 0x40),
+    _p(8, "SpO2", "SpO2", "%", 1, -100, 0x80),
+    _p(9, "PR", "Pulso (PR)", "bpm", 1, -100, 0x100),
+    _p(10, "IBP1_SYS", "PI1 Sist", "mmHg", 1, -100, 0x200),
+    _p(11, "IBP1_DIA", "PI1 Diast", "mmHg", 1, -100, 0x200),
+    _p(12, "IBP1_MEAN", "PI1 Média", "mmHg", 1, -100, 0x200),
+    _p(13, "IBP2_SYS", "PI2 Sist", "mmHg", 1, -100, 0x400),
+    _p(14, "IBP2_DIA", "PI2 Diast", "mmHg", 1, -100, 0x400),
+    _p(15, "IBP2_MEAN", "PI2 Média", "mmHg", 1, -100, 0x400),
+    _p(16, "EtCO2", "EtCO2", "", 1, -100, 0x1000),
+    _p(17, "FiCO2", "FiCO2", "", 1, -100, 0x1000),
+    _p(18, "AwRR", "AwRR", "rpm", 1, -100, 0x2000),
+    _p(19, "X20", "Parâmetro 20 (?)", "", 1, -100, 0x4000),
+    _p(20, "X21", "Parâmetro 21 (?)", "", 1, -100, 0x8000),
+    _p(21, "X22", "Parâmetro 22 (?)", "", 1, -100, 0x10000),
+    _p(22, "X23", "Parâmetro 23 (?)", "", 1, -100, 0x20000),
+    _p(23, "X24", "Parâmetro 24 (?)", "", 1, -100, 0x40000),
+    _p(24, "X25", "Parâmetro 25 (?)", "", 1, -100, 0x80000),
+    _p(25, "X26", "Parâmetro 26 (?)", "", 1, -100, 0x100000),
 ]
 TREND_VALUES_PER_RECORD = 26
-TREND_PARAMS = PARAMS[:TREND_VALUES_PER_RECORD]
+TREND_PARAMS = PARAMS
 
 # ---------------------------------------------------------------------------
 # Ondas
@@ -129,6 +126,7 @@ WAVES: List[WaveInfo] = [
 TREND_BLOCK_SIZE = 56
 NIBP_BLOCK_SIZE = 72
 MULTI_BLOCK_SIZE = 0x1F8C
+MULTI_HEADER_SIZE = 12  # visto no exame real: 12 bytes antes das ondas quando n = 0
 
 SEX_LABELS = {0: "Macho", 1: "Fêmea"}
 PATIENT_TYPE_LABELS = {0: "Adulto", 1: "Pediátrico", 2: "Neonatal"}
@@ -303,33 +301,30 @@ def record_layout(footer: Footer):
         layout["nibp"], sizes["nibp"] = off, NIBP_BLOCK_SIZE
         off += NIBP_BLOCK_SIZE
     if mask & 0x8:
-        size = footer.multi_count * MULTI_BLOCK_SIZE
+        size = MULTI_HEADER_SIZE + footer.multi_count * MULTI_BLOCK_SIZE
         layout["multi"], sizes["multi"] = off, size
         off += size
     rec = footer.record_size
     for w in WAVES:
         if mask & w.mask_bit:
             size = w.rate if w.rate else max(0, rec - off)
+            if not w.rate and size == 0:
+                continue
             layout[w.key], sizes[w.key] = off, size
             off += size
     return layout, sizes, off
 
 
 def compact_indexes(param_mask: int) -> List[Optional[int]]:
-    """Posição de cada parâmetro dentro dos 26 valores gravados."""
-    out: List[Optional[int]] = []
-    n = 0
-    for p in PARAMS:
-        if param_mask & p.mask_bit:
-            out.append(n)
-            n += 1
-        else:
-            out.append(None)
-    return out
+    """Posição de cada parâmetro dentro dos 26 valores gravados (posições fixas)."""
+    return [p.index for p in PARAMS]
+
+
+INVALID_MARKERS = (-100, -10000)
 
 
 def _scaled(p: ParamInfo, raw: int) -> Optional[float]:
-    if raw == p.invalid:
+    if raw == p.invalid or raw in INVALID_MARKERS:
         return None
     if p.scale == 1:
         return raw
@@ -352,6 +347,8 @@ class TrendFile:
         self.warnings: List[str] = []
         self.segments: List[Segment] = []
         self.order_used = ""
+        self._present = None
+        self._records = None
         self._parse(order)
 
     # -- leitura --------------------------------------------------------
@@ -368,6 +365,12 @@ class TrendFile:
             self.warnings.append(
                 f"Versão do arquivo = {last.version} (esperado 1). Os dados podem sair incorretos."
             )
+        # Arquivos reais: cabeçalho do paciente seguido de um bloco de configuração
+        # (marca 0x98765432 em 0x144, depois versão e tamanho). Os dados começam depois dele.
+        if size > 0x150 and data[0x144:0x148] == b"\x32\x54\x76\x98":
+            cfg_size = struct.unpack_from("<I", data, 0x14C)[0]
+            if 0 < cfg_size < 0x10000:
+                header_size = 0x144 + cfg_size
         self.header_size = header_size
         self.patient = parse_patient(data[:HEADER_SIZE_V1])
         self.data_time = last.end_time
@@ -377,6 +380,8 @@ class TrendFile:
         while pos >= header_size:
             f = parse_footer(data[pos : pos + FOOTER_SIZE], pos)
             if f.count == 0 or f.data_bytes == 0 or f.data_bytes % f.count:
+                if footers and pos < header_size + FOOTER_SIZE:
+                    break  # chegou no cabeçalho
                 if not footers:
                     raise PdtsError("Rodapé inválido no fim do arquivo: formato não reconhecido.")
                 self.warnings.append(f"Rodapé inválido na posição {pos}; leitura interrompida.")
@@ -482,11 +487,39 @@ class TrendFile:
         ts = [t for s in self.segments for t in s.record_times]
         return max(ts) if ts else None
 
+    @property
+    def data_start(self) -> Optional[int]:
+        """Primeiro segundo com algum valor (o arquivo traz as 12 h da memória do monitor)."""
+        rs = [r for r in self.records() if any(v is not None for v in r.values)]
+        return rs[0].time if rs else self.start_time
+
+    @property
+    def data_end(self) -> Optional[int]:
+        rs = [r for r in reversed(self.records()) if any(v is not None for v in r.values)]
+        return rs[0].time if rs else self.end_time
+
     def present_params(self) -> List[ParamInfo]:
-        mask = 0
-        for s in self.segments:
-            mask |= s.footer.param_mask
-        return [p for p in TREND_PARAMS if mask & p.mask_bit]
+        """Parâmetros com pelo menos um valor válido no arquivo."""
+        if self._present is None:
+            seen = set()
+            for r in self.records():
+                for i, v in enumerate(r.values):
+                    if v is not None:
+                        seen.add(i)
+            self._present = [p for p in TREND_PARAMS if p.index in seen]
+        return self._present
+
+    def wave_has_signal(self, key: str) -> bool:
+        """False quando a onda está gravada só como linha reta (todas as amostras iguais)."""
+        _, chunks = self.wave(key)
+        first = None
+        for _, buf in chunks:
+            if buf:
+                if first is None:
+                    first = buf[0]
+                if buf.count(first) != len(buf):
+                    return True
+        return False
 
     def present_waves(self) -> List[WaveInfo]:
         keys = {k for s in self.segments for k in s.layout}
@@ -494,6 +527,8 @@ class TrendFile:
 
     def records(self) -> List[Record]:
         """Todos os registros de tendência em ordem cronológica."""
+        if self._records is not None:
+            return self._records
         out: List[Record] = []
         for si, seg in enumerate(self.segments):
             off = seg.layout.get("trend")
@@ -512,6 +547,7 @@ class TrendFile:
                         vals.append(_scaled(p, raw[ci]))
                 out.append(Record(t, event, vals, si, j))
         out.sort(key=lambda r: (r.time, r.segment, r.index))
+        self._records = out
         return out
 
     def nibp_readings(self) -> List[NibpReading]:

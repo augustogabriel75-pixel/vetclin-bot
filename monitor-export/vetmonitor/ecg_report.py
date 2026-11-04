@@ -18,6 +18,12 @@ import numpy as np
 from .pdts_format import TrendFile, fmt_time
 
 ECG_KEYS = ("ECG1", "ECG2", "ECG3")
+FLAT_ECG_MSG = (
+    "O monitor gravou o ECG deste arquivo como uma linha reta (sem sinal). "
+    "Só os números (FC, SpO2, temperatura etc.) foram salvos. "
+    "Veja no monitor se a gravação/armazenamento de ondas está ligada e "
+    "exporte logo depois do exame: o monitor guarda as ondas só dos últimos 15 minutos."
+)
 BASELINE = 128
 
 # Papel A4
@@ -113,6 +119,8 @@ def load_ecg(tf: TrendFile, opts: EcgOptions) -> EcgData:
             per_lead[key] = {t: buf for t, buf in chunks}
     if not per_lead:
         raise ValueError("Este arquivo não tem ECG gravado.")
+    if not any(tf.wave_has_signal(k) for k in per_lead):
+        raise ValueError(FLAT_ECG_MSG)
     common = sorted(set.intersection(*(set(d) for d in per_lead.values())))
     start = opts.start if opts.start is not None else common[0]
     times = [t for t in common if start <= t < start + opts.duration]

@@ -34,11 +34,25 @@ def _dt_of(t: int) -> _dt.datetime:
     return _dt.datetime.fromtimestamp(t)
 
 
+def trim_empty(rows):
+    """Tira o começo e o fim sem nenhum valor (monitor ligado sem paciente)."""
+    has = [i for i, (_, _, v) in enumerate(rows) if any(x is not None for x in v)]
+    if not has:
+        return rows
+    return rows[has[0] : has[-1] + 1]
+
+
+def data_records(tf: TrendFile):
+    recs = tf.records()
+    has = [i for i, r in enumerate(recs) if any(v is not None for v in r.values)]
+    return recs[has[0] : has[-1] + 1] if has else recs
+
+
 def trend_rows(tf: TrendFile, seconds: int):
     params = tf.present_params()
     idx = [p.index for p in params]
     rows = []
-    for t, event, vals in average_records(tf.records(), seconds):
+    for t, event, vals in average_records(data_records(tf), seconds):
         rows.append((t, event, [vals[i] for i in idx]))
     return params, rows
 
@@ -77,8 +91,8 @@ def export_csv(tf: TrendFile, folder: str, seconds: int = 1, waves: bool = True)
         w = csv.writer(fh, delimiter=";")
         for k, v in tf.patient.as_rows():
             w.writerow([k, v])
-        w.writerow(["Início", fmt_time(tf.start_time)])
-        w.writerow(["Fim", fmt_time(tf.end_time)])
+        w.writerow(["Início", fmt_time(tf.data_start)])
+        w.writerow(["Fim", fmt_time(tf.data_end)])
     written.append(path)
 
     if waves:
@@ -127,8 +141,8 @@ def export_xlsx(tf: TrendFile, path: str, seconds: int = 1) -> str:
     ws = wb.active
     ws.title = "Paciente"
     rows = tf.patient.as_rows() + [
-        ("Início do registro", fmt_time(tf.start_time)),
-        ("Fim do registro", fmt_time(tf.end_time)),
+        ("Início do registro", fmt_time(tf.data_start)),
+        ("Fim do registro", fmt_time(tf.data_end)),
         ("Duração", _duration(tf)),
         ("Arquivo", os.path.basename(tf.path)),
     ]
@@ -184,9 +198,9 @@ def export_xlsx(tf: TrendFile, path: str, seconds: int = 1) -> str:
 
 
 def _duration(tf: TrendFile) -> str:
-    if tf.start_time is None:
+    if tf.data_start is None:
         return ""
-    secs = tf.end_time - tf.start_time + 1
+    secs = tf.data_end - tf.data_start + 1
     h, rem = divmod(secs, 3600)
     m, s = divmod(rem, 60)
     return f"{h:d}h {m:02d}min {s:02d}s"
@@ -215,7 +229,7 @@ def export_pdf(tf: TrendFile, path: str, seconds: int = 60, ecg_strip_at: Option
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
 
-    records = tf.records()
+    records = data_records(tf)
     rows = average_records(records, max(1, seconds))
     times = [_dt_of(t) for t, _, _ in rows]
     present = {p.key for p in tf.present_params()}
@@ -228,8 +242,8 @@ def export_pdf(tf: TrendFile, path: str, seconds: int = 60, ecg_strip_at: Option
         fig.text(0.08, 0.925, f"Arquivo: {os.path.basename(tf.path)}", fontsize=9, color="#555")
         y = 0.88
         info = tf.patient.as_rows() + [
-            ("Início", fmt_time(tf.start_time)),
-            ("Fim", fmt_time(tf.end_time)),
+            ("Início", fmt_time(tf.data_start)),
+            ("Fim", fmt_time(tf.data_end)),
             ("Duração", _duration(tf)),
         ]
         for k, v in info:
@@ -307,7 +321,7 @@ def export_pdf(tf: TrendFile, path: str, seconds: int = 60, ecg_strip_at: Option
         # Tira de ECG
         for wave_key in ("ECG1", "ECG2", "ECG3"):
             rate, chunks = tf.wave(wave_key)
-            if not chunks:
+            if not chunks or not tf.wave_has_signal(wave_key):
                 continue
             start = ecg_strip_at if ecg_strip_at is not None else chunks[len(chunks) // 2][0]
             sel = [c for c in chunks if start <= c[0] < start + 10]

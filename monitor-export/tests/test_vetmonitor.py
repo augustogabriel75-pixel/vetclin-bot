@@ -43,11 +43,11 @@ def test_trend_values_in_time_order(tmp_path):
     hr = {r.time: r.values[0] for r in recs}
     assert all(hr[t] == hr_at(t) for t in hr)
     r = recs[0]
-    assert r.values[7] == 97  # SpO2
-    assert r.values[5] == 38.5  # Temp1
+    assert r.values[8] == 97  # SpO2
+    assert r.values[6] == 38.5  # Temp1
     assert r.values[2] == -0.12  # ST1
     assert r.values[3] is None  # ST2 inválido
-    assert [p.key for p in tf.present_params()] == ["HR", "ST1", "ST2", "RR", "Temp1", "SpO2", "PR"]
+    assert [p.key for p in tf.present_params()] == ["HR", "ST1", "RR", "Temp1", "SpO2", "PR"]
     assert tf.events() == [(END - 5, 7)]
 
 
@@ -143,3 +143,30 @@ def test_receiver_saves_file(tmp_path, big_endian):
     assert os.path.basename(paths["data"]) == "20261029_rex.dat"
     assert open(paths["pdf"], "rb").read() == b"%PDF-1.4 teste"
     assert TrendFile(paths["data"]).patient.name == "Rex"
+
+
+def test_real_layout_header_and_flat_waves(tmp_path):
+    """Imita a estrutura do primeiro exame real: cabeçalho + bloco de configuração e ondas retas."""
+    import struct
+
+    from fake_monitor import patient_header
+
+    head = bytearray(patient_header(name="GATO", weight=4))
+    head[0:12] = bytes.fromhex("98badcfe00000001") + struct.pack("<I", 0x15C)
+    cfg = bytearray(0x19C)
+    cfg[0:12] = bytes.fromhex("3254769800000001") + struct.pack("<I", 0x19C)
+    head = bytes(head[:0x144]) + bytes(cfg)
+    assert len(head) == 0x2E0
+    seg = build_segment(END, 30, wave_mask=0x2 | 0x4 | 0x8 | 0x10 | 0x20,
+                        ecg={"ECG1": b"\x80" * 30 * 250, "ECG2": b"\x80" * 30 * 250})
+    path = write(tmp_path, head + seg)
+    tf = TrendFile(path)
+    assert tf.header_size == 0x2E0
+    assert not tf.warnings
+    assert tf.patient.name == "GATO" and tf.patient.weight_kg == 4
+    assert tf.record_count == 30
+    assert not tf.wave_has_signal("ECG1")
+    from vetmonitor.ecg_report import EcgOptions, load_ecg
+
+    with pytest.raises(ValueError, match="linha reta"):
+        load_ecg(tf, EcgOptions())

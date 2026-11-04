@@ -10,6 +10,7 @@ from vetmonitor.pdts_format import (
     FOOTER_SIZE,
     HEADER_SIZE_V1,
     MULTI_BLOCK_SIZE,
+    MULTI_HEADER_SIZE,
     PARAMS,
     WAVES,
 )
@@ -74,7 +75,7 @@ def build_segment(end_time: int, count: int, wave_mask=WAVE_MASK, param_mask=PAR
 
     ecg: dict {"ECG1": bytes, ...} com count*250 amostras para substituir a onda de teste.
     """
-    present = [p for p in PARAMS if param_mask & p.mask_bit]
+    present = list(PARAMS)  # posições fixas
     records = []
     nibp_at = nibp_at or {}
     for k in range(count):
@@ -108,7 +109,7 @@ def build_segment(end_time: int, count: int, wave_mask=WAVE_MASK, param_mask=PAR
                     nib = [0, mt, s, d, m] + [0] * 13
             rec += struct.pack("<18i", *nib)
         if wave_mask & 0x8:
-            rec += b"\x00" * (multi * MULTI_BLOCK_SIZE)
+            rec += b"\x00" * (MULTI_HEADER_SIZE + multi * MULTI_BLOCK_SIZE)
         for w in WAVES:
             if ecg and w.key in ecg and wave_mask & w.mask_bit:
                 rec += ecg[w.key][k * w.rate : (k + 1) * w.rate]

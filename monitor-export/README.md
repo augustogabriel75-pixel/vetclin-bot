@@ -44,9 +44,13 @@ System" (PDTS) e não precisa do dongle USB.
 
 ## Observações
 
-- O formato do arquivo foi reconstruído analisando o programa original. Ainda **não foi
-  conferido com um exame real**, então confira os primeiros exportes com o que aparece na
-  tela do monitor.
+- O formato do arquivo foi reconstruído analisando o programa original e conferido com um
+  exame real (04/11/2026). FC, FR, temperatura, SpO2 e pulso batem. O "Parâmetro 24 (?)"
+  ainda não foi identificado.
+- O arquivo traz as **12 horas** da memória do monitor; os exportes mostram só o período com dados.
+- O monitor guarda as **ondas (ECG, pleth, resp, CO2) só dos últimos 15 minutos** antes do envio.
+  No primeiro exame real elas vieram como linha reta (sem sinal), embora a FC estivesse sendo
+  registrada. Se acontecer, o laudo de ECG avisa em vez de gerar um traçado vazio.
 - O arquivo do monitor não diz quantas unidades valem 1 mV. O laudo de ECG usa 32 unidades = 1 mV
   como padrão. Para calibrar: no monitor, ligue o sinal de calibração de 1 mV (CAL) por alguns
   segundos durante a gravação; no laudo, escolha esse trecho e clique em

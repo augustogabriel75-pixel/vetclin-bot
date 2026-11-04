@@ -207,11 +207,13 @@ class App(tk.Tk):
                 lines.append(f"{k}: {v}")
         lines += [
             "",
-            f"Início: {fmt_time(tf.start_time)}",
-            f"Fim: {fmt_time(tf.end_time)}",
+            f"Com dados: {fmt_time(tf.data_start)} até {fmt_time(tf.data_end)}",
+            f"Memória do monitor no arquivo: {fmt_time(tf.start_time)} até {fmt_time(tf.end_time)}",
             f"Registros (segundos): {tf.record_count}",
             "Parâmetros: " + ", ".join(x.label for x in tf.present_params()),
-            "Ondas: " + ", ".join(x.label for x in tf.present_waves()),
+            "Ondas: " + (", ".join(
+                x.label + ("" if tf.wave_has_signal(x.key) else " (linha reta, sem sinal)")
+                for x in tf.present_waves()) or "nenhuma"),
             f"Medições de PNI: {len(tf.nibp_readings())}",
         ]
         if tf.warnings:
